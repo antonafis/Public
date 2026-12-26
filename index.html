@@ -3,21 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arsip Catatan Kajian</title>
+    <title>Arsip Catatan Kajian & E-Book Islam</title>
     <style>
         body {
             font-family: 'Georgia', 'Times New Roman', serif;
             background-color: #f8f5f0;
             color: #2c251d;
             margin: 0;
-            padding: 20px;
+            padding: 15px;
             line-height: 1.6;
         }
         .container {
-            max-width: 720px;
+            max-width: 760px;
             margin: 0 auto;
             background-color: #ffffff;
-            padding: 35px 30px;
+            padding: 30px 25px;
             border-radius: 8px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
             border-top: 6px solid #6b4423;
@@ -26,12 +26,12 @@
             text-align: center;
             font-size: 1.8em;
             color: #4a2e16;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
         h1 {
             text-align: center;
             color: #5c3a1d;
-            font-size: 1.8em;
+            font-size: 1.7em;
             margin-top: 0;
             margin-bottom: 5px;
         }
@@ -39,9 +39,24 @@
             text-align: center;
             color: #7a6855;
             font-style: italic;
-            margin-bottom: 30px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid #e6dfd5;
+            margin-bottom: 20px;
+        }
+        .search-box {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 16px;
+            margin-bottom: 25px;
+            border: 1px solid #d4c8b8;
+            border-radius: 6px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 0.95em;
+            background-color: #fcfaf7;
+            color: #2c251d;
+        }
+        .search-box:focus {
+            outline: none;
+            border-color: #6b4423;
+            background-color: #ffffff;
         }
         .kajian-list {
             list-style: none;
@@ -49,11 +64,11 @@
             margin: 0;
         }
         .kajian-item {
-            margin-bottom: 15px;
+            margin-bottom: 12px;
         }
         .kajian-link {
             display: block;
-            padding: 16px 20px;
+            padding: 14px 18px;
             background-color: #fcfaf7;
             border: 1px solid #e6dfd5;
             border-left: 4px solid #6b4423;
@@ -68,20 +83,31 @@
         }
         .kajian-title {
             font-weight: bold;
-            font-size: 1.1em;
+            font-size: 1.05em;
             color: #4a2e16;
             display: block;
             margin-bottom: 4px;
         }
         .kajian-meta {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            font-size: 0.85em;
+            font-size: 0.82em;
             color: #7a6855;
             display: block;
         }
+        .badge-pdf {
+            display: inline-block;
+            background-color: #8c2d19;
+            color: #ffffff;
+            font-size: 0.72em;
+            padding: 2px 6px;
+            border-radius: 3px;
+            vertical-align: middle;
+            margin-left: 6px;
+            font-family: sans-serif;
+        }
         .footer {
             text-align: center;
-            margin-top: 35px;
+            margin-top: 30px;
             padding-top: 15px;
             border-top: 1px solid #e6dfd5;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -95,54 +121,111 @@
 <div class="container">
     <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
     <h1>Catatan Kajian &amp; E-Book Islam</h1>
-    <div class="subtitle">Kumpulan Ringkasan Materi Kajian Ilmiah</div>
+    <div class="subtitle">Kumpulan Ringkasan Materi Kajian Ilmiah &amp; Khutbah Jumat</div>
 
-    <ul class="kajian-list">
-        <!-- ITEM 1 -->
+    <input type="text" id="searchInput" class="search-box" onkeyup="filterKajian()" placeholder="Cari judul kajian, tema, atau nama ustadz...">
+
+    <ul class="kajian-list" id="kajianList">
         <li class="kajian-item">
             <a href="Catatan-Kajian-Menjauhkan-Diri-dari-Syirik-3 hal 82.html" class="kajian-link">
-                <span class="kajian-title">Menjauhkan Diri dari Syirik (Syirik dalam Berdoa)</span>
-                <span class="kajian-meta">Kitab Amalan Sunnah Setahun (Hal. 82) • Ustadz Agus Hendra Gunawan</span>
+                <span class="kajian-title">Menjauhkan Diri dari Syirik (Bagian 3 - Hal. 82)</span>
+                <span class="kajian-meta">Kitab Amalan Sunnah Setahun • Ustadz Agus Hendra Gunawan</span>
             </a>
         </li>
-
-        <!-- ITEM 2 (Ganti href dengan nama lengkap file ke-2 Anda) -->
         <li class="kajian-item">
-            <a href="02 Ebook-Sepuluh-Sebab-LENGKAP.html" class="kajian-link">
-                <span class="kajian-title">E-Book: Sepuluh Sebab...</span>
-                <span class="kajian-meta">Ringkasan Materi • Klik untuk membaca</span>
-            </a>
-        </li>
-
-        <!-- ITEM 3 (Ganti href dengan nama lengkap file ke-3 Anda) -->
-        <li class="kajian-item">
-            <a href="Al-Matn Al-Aqadi - Berhar-LENGKAP.html" class="kajian-link">
-                <span class="kajian-title">Al-Matn Al-Aqadi</span>
+            <a href="Catatan-Kajian-Menjauhkan-Diri-dari-Syirik-4.html" class="kajian-link">
+                <span class="kajian-title">Menjauhkan Diri dari Syirik (Bagian 4)</span>
                 <span class="kajian-meta">Catatan Kajian Aqidah • Klik untuk membaca</span>
             </a>
         </li>
-
-        <!-- ITEM 4 (Ganti href dengan nama lengkap file ke-4 Anda) -->
         <li class="kajian-item">
-            <a href="CACATAN KHUTBAH JUM-LENGKAP.html" class="kajian-link">
-                <span class="kajian-title">Catatan Khutbah Jumat</span>
-                <span class="kajian-meta">Ringkasan Khutbah • Klik untuk membaca</span>
+            <a href="Al-Matn Al-Aqadi - Berharakat - Catatan_261209_124104.pdf" class="kajian-link">
+                <span class="kajian-title">Al-Matn Al-Aqadi (Berharakat) <span class="badge-pdf">PDF</span></span>
+                <span class="kajian-meta">Dokumen Catatan Aqidah • Klik untuk membuka PDF</span>
             </a>
         </li>
-
-        <!-- ITEM 5 (Ganti href dengan nama lengkap file ke-5 Anda) -->
         <li class="kajian-item">
-            <a href="CATATAN KAJIAN_ HAKIK-LENGKAP.html" class="kajian-link">
-                <span class="kajian-title">Catatan Kajian: Hakikat...</span>
-                <span class="kajian-meta">Ringkasan Materi • Klik untuk membaca</span>
+            <a href="Ebook Catatan Silsilah Aqidah - Pertemuan 1 - MT Safir 9 Des 2026.html" class="kajian-link">
+                <span class="kajian-title">Silsilah Aqidah (Pertemuan 1)</span>
+                <span class="kajian-meta">MT Safir (9 Des 2026) • Klik untuk membaca</span>
             </a>
         </li>
-    </ul>
-
-    <div class="footer">
-        Semoga bermanfaat dan menjadi amal jariyah bersama.
-    </div>
-</div>
-
-</body>
-</html>
+        <li class="kajian-item">
+            <a href="Ebook Hak-Hak Sahabat Nabi Bagian 2 - Aqidah Imam Al-Bukhari - Ust Hamdi Solah - 13 Des 2026.html" class="kajian-link">
+                <span class="kajian-title">Hak-Hak Sahabat Nabi (Bagian 2) - Aqidah Imam Al-Bukhari</span>
+                <span class="kajian-meta">Ustadz Hamdi Solah (13 Des 2026) • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="Keutamaan-Mati-di-Atas-Tauhid ust Farhan 261218.html" class="kajian-link">
+                <span class="kajian-title">Keutamaan Mati di Atas Tauhid</span>
+                <span class="kajian-meta">Ustadz Farhan Abu Furaihan • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="CATATAN KAJIAN_ HAKIKAT PENGHAMBAAN. UST A. BUKHARI JAWAS.html" class="kajian-link">
+                <span class="kajian-title">Hakikat Penghambaan</span>
+                <span class="kajian-meta">Ustadz A. Bukhari Jawas • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="02 Ebook-Sepuluh-Sebab-Hati-Lapang-Sebab-3-5.html" class="kajian-link">
+                <span class="kajian-title">Sepuluh Sebab Hati Lapang (Sebab 3 - 5)</span>
+                <span class="kajian-meta">E-Book Ringkasan Materi • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="Ebook Catatan Kajian - Sepuluh Sebab Hati Menjadi Lapang P4.html" class="kajian-link">
+                <span class="kajian-title">Sepuluh Sebab Hati Menjadi Lapang (Pertemuan 4)</span>
+                <span class="kajian-meta">E-Book Catatan Kajian • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="catatan_10_sebab_lapangnya_dada.html" class="kajian-link">
+                <span class="kajian-title">10 Sebab Lapangnya Dada</span>
+                <span class="kajian-meta">Catatan Ringkas • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="CATATAN-kedudukan-sunnah-nabi-bagian-3.html" class="kajian-link">
+                <span class="kajian-title">Kedudukan Sunnah Nabi (Bagian 3)</span>
+                <span class="kajian-meta">Catatan Kajian Manhaj • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="Kedudukan-Sunnah-Nabi-Bagian-4.html" class="kajian-link">
+                <span class="kajian-title">Kedudukan Sunnah Nabi (Bagian 4)</span>
+                <span class="kajian-meta">Catatan Kajian Manhaj • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="Catatan Kajian Sirah Nabawiyah 41 261210- Ustadz Farhan Abu Furaihan.html" class="kajian-link">
+                <span class="kajian-title">Sirah Nabawiyah (Pertemuan 41)</span>
+                <span class="kajian-meta">Ustadz Farhan Abu Furaihan • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="catatan-kajian-sirah-nabawiyah.html" class="kajian-link">
+                <span class="kajian-title">Catatan Kajian Sirah Nabawiyah</span>
+                <span class="kajian-meta">Ringkasan Sejarah Nabi • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="Kisah Dzulqarnain - Catatan Kajian Al-Bidayah wan Nihayah 261205.html" class="kajian-link">
+                <span class="kajian-title">Kisah Dzulqarnain (Kitab Al-Bidayah wan Nihayah)</span>
+                <span class="kajian-meta">Catatan Kajian Sejarah • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="Ebook Adab Membaca Al-Quran Bagian 3.html" class="kajian-link">
+                <span class="kajian-title">Adab Membaca Al-Qur'an (Bagian 3)</span>
+                <span class="kajian-meta">E-Book Adab &amp; Akhlak • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
+            <a href="Ebook Catatan Kajian Tadabur Al-Maaun dan Quraisy.html" class="kajian-link">
+                <span class="kajian-title">Tadabur Surat Al-Ma'un dan Quraisy</span>
+                <span class="kajian-meta">E-Book Tafsir Ringkas • Klik untuk membaca</span>
+            </a>
+        </li>
+        <li class="kajian-item">
