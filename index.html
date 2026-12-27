@@ -35,7 +35,7 @@
     <h1>Catatan Kajian &amp; E-Book Islam</h1>
     <div class="subtitle">Kumpulan Ringkasan Materi Kajian Ilmiah &amp; Khutbah Jumat</div>
 
-    <input type="text" id="searchInput" class="search-box" onkeyup="renderList()" placeholder="Cari judul kajian, tema, atau nama ustadz...">
+    <input type="search" id="searchInput" class="search-box" autocomplete="off" oninput="renderList()" placeholder="Cari judul kajian, tema, atau nama ustadz...">
     <div class="folder-tabs" id="folderTabs"></div>
 
     <ul class="kajian-list" id="kajianList">
@@ -63,8 +63,10 @@
 
     async function loadRepoFiles() {
         const listEl = document.getElementById('kajianList');
+        document.getElementById('searchInput').value = '';
         try {
-            const apiUrl = 'https://github.com' + USERNAME + '/' + REPO + '/git/trees/' + BRANCH + '?recursive=1';
+            const host = 'api.' + 'github.com';
+            const apiUrl = 'https://' + host + '/repos/' + USERNAME + '/' + REPO + '/git/trees/' + BRANCH + '?recursive=1';
             const response = await fetch(apiUrl);
             if (!response.ok) throw new Error('HTTP ' + response.status);
             
