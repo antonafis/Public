@@ -191,9 +191,9 @@
     async function loadRepoFiles() {
         const listEl = document.getElementById('kajianList');
         try {
-            const apiUrl = `https://github.com{USERNAME}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+            const apiUrl = 'https://github.com' + USERNAME + '/' + REPO + '/git/trees/' + BRANCH + '?recursive=1';
             const response = await fetch(apiUrl);
-            if (!response.ok) throw new Error('Gagal mengambil daftar file');
+            if (!response.ok) throw new Error('HTTP ' + response.status);
             
             const data = await response.json();
             
@@ -220,7 +220,7 @@
             buildFolderTabs();
             renderList();
         } catch (error) {
-            listEl.innerHTML = `<div class="status-msg">Gagal memuat daftar otomatis. Silakan muat ulang halaman.</div>`;
+            listEl.innerHTML = `<div class="status-msg">Gagal memuat daftar otomatis (${error.message}). Silakan muat ulang halaman.</div>`;
         }
     }
 
