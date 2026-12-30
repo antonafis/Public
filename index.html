@@ -87,7 +87,7 @@
     const INITIAL_RECENT = 5;
     const STEP_RECENT = 5;
 
-    let allFiles = [];
+    let allFiles = new Array();
     let currentFolder = '';
     let visibleRecentCount = INITIAL_RECENT;
     let thumbnailCache = {};
@@ -113,171 +113,196 @@
             if (!treeRes.ok) throw new Error('HTTP ' + treeRes.status);
 
             const treeData = await treeRes.json();
-const commitsData = commitsRes.ok ? await commitsRes.json() : [];
-const fileDates = {};
-await Promise.all(commitsData.slice(0, 12).map(async (c) => {
-try {
-const detailRes = await fetch(c.url);
-if (detailRes.ok) {
-const detail = await detailRes.json();
-const cDate = c.commit.author.date;
-(detail.files || []).forEach(f => {
-if (!fileDates[f.filename] || new Date(cDate) > new Date(fileDates[f.filename])) {
-fileDates[f.filename] = cDate;
-}
-});
-}
-} catch (e) {}
-}));
-allFiles = treeData.tree
-.filter(item => item.type === 'blob' && /.(html|pdf)$/i.test(item.path) && item.path.toLowerCase() !== 'index.html')
-.map(item => {
-const parts = item.path.split('/');
-const fileName = parts.pop();
-const folderPath = parts.join('/');
-const isPdf = /.pdf$/i.test(fileName);
-const encodedPath = item.path.split('/').map(encodeURIComponent).join('/');
-const updatedDate = fileDates[item.path] || null;
-return {
-encodedPath, folderPath,
-title: formatTitle(fileName), isPdf, updatedDate,
-timestamp: updatedDate ? new Date(updatedDate).getTime() : 0
-};
-});
-allFiles.sort((a, b) => (b.timestamp !== a.timestamp) ? b.timestamp - a.timestamp : a.title.localeCompare(b.title));
-renderView();
-} catch (err) {
-mainEl.innerHTML = <div class="status-box">Gagal memuat perpustakaan kajian (${err.message}). Silakan muat ulang halaman.</div>;
-}
-}
-async function extractThumbnail(file, imgElementId) {
-if (file.isPdf) return;
-if (thumbnailCache[file.encodedPath] !== undefined) {
-applyThumb(file.encodedPath, imgElementId);
-return;
-}
-try {
-const res = await fetch(file.encodedPath);
-if (!res.ok) { thumbnailCache[file.encodedPath] = null; return; }
-const htmlText = await res.text();
-const doc = new DOMParser().parseFromString(htmlText, 'text/html');
-const imgs = Array.from(doc.querySelectorAll('img'));
-let validSrc = null;
-for (const img of imgs) {
-const src = img.getAttribute('src');
-if (src && !src.startsWith('data:image/gif')) {
-validSrc = new URL(src, new URL(file.encodedPath, window.location.href)).href;
-break;
-}
-}
-thumbnailCache[file.encodedPath] = validSrc;
-applyThumb(file.encodedPath, imgElementId);
-} catch (e) { thumbnailCache[file.encodedPath] = null; }
-}
-function applyThumb(encodedPath, imgElementId) {
-const src = thumbnailCache[encodedPath];
-const container = document.getElementById(imgElementId);
-if (src && container) {
-container.innerHTML = <img src="${src}" alt="Sampul Kajian" loading="lazy" onerror="this.parentElement.innerHTML=this.parentElement.dataset.fallback">;
-}
-}
-function openFolder(folderPath) {
-currentFolder = folderPath;
-document.getElementById('searchInput').value = '';
-window.scrollTo({ top: 0, behavior: 'smooth' });
-renderView();
-}
-function goUp() {
-if (!currentFolder) return;
-const parts = currentFolder.split('/');
-parts.pop();
-currentFolder = parts.join('/');
-renderView();
-}
-function loadMoreRecent() {
-visibleRecentCount += STEP_RECENT;
-renderView();
-}
-function getSubfolders(parentPath) {
-const map = {};
-const prefix = parentPath ? parentPath + '/' : '';
-allFiles.forEach(file => {
-if (file.folderPath.startsWith(prefix) && file.folderPath !== parentPath) {
-const nextSegment = file.folderPath.slice(prefix.length).split('/')[0];
-const fullSubPath = prefix + nextSegment;
-map[fullSubPath] = (map[fullSubPath] || 0) + 1;
-}
-});
-return Object.keys(map).sort().map(fullPath => ({ name: fullPath.split('/').pop(), fullPath, count: map[fullPath] }));
-}
-function renderView() {
-const mainEl = document.getElementById('mainContent');
-const navBar = document.getElementById('navBar');
-const breadcrumbEl = document.getElementById('breadcrumb');
-const query = document.getElementById('searchInput').value.toLowerCase().trim();
-if (query !== '') {
-navBar.style.display = 'none';
-const matches = allFiles.filter(f => f.title.toLowerCase().includes(query) || f.folderPath.toLowerCase().includes(query));
-let html = <div class="section-title">Hasil Pencarian "${query}" <span class="section-badge">${matches.length} Materi</span></div>;
-html += matches.length === 0 ? <div class="status-box">Tidak ditemukan catatan kajian yang cocok.</div> : <div class="doc-list"> + matches.map(f => renderDocRow(f, true)).join('') + </div>;
-mainEl.innerHTML = html;
-return;
-}
-if (currentFolder !== '') {
-navBar.style.display = 'flex';
-const parts = currentFolder.split('/');
-let crumbs = <span class="crumb-link" onclick="openFolder('')">🏠 Beranda</span>;
-let acc = '';
-parts.forEach((p, idx) => {
-acc = acc ? acc + '/' + p : p;
-crumbs += (idx === parts.length - 1) ?  <span>/</span> <span>📂 ${p}</span> :  <span>/</span> <span class="crumb-link" onclick="openFolder('${acc.replace(/'/g, "\\'")}')">${p}</span>;
-});
-breadcrumbEl.innerHTML = crumbs;
-const subFolders = getSubfolders(currentFolder);
-const directFiles = allFiles.filter(f => f.folderPath === currentFolder).sort((a, b) => a.title.localeCompare(b.title));
-let html = '';
-if (subFolders.length > 0) {
-html += <div class="section-title">Sub-Kamar Pembahasan <span class="section-badge">${subFolders.length} Folder</span></div><div class="rooms-grid"> +
-subFolders.map(sf => <div class="room-card" onclick="openFolder('${sf.fullPath.replace(/'/g, "\\'")}')"><div class="room-icon">📂</div><div><div class="room-name">${sf.name}</div><div class="room-count">${sf.count} materi kajian</div></div></div>).join('') + </div>;
-}
-html += <div class="section-title">Daftar Kajian di "${parts[parts.length - 1]}" <span class="section-badge">${directFiles.length} Materi</span></div>;
-if (directFiles.length === 0 && subFolders.length === 0) html += <div class="status-box">Kamar ini masih kosong.</div>;
-else if (directFiles.length > 0) html += <div class="doc-list"> + directFiles.map(f => renderDocRow(f, false)).join('') + </div>;
-mainEl.innerHTML = html;
-return;
-}
-navBar.style.display = 'none';
-const topFolders = getSubfolders('');
-const rootFiles = allFiles.filter(f => f.folderPath === '');
-let html = '';
-if (topFolders.length > 0) {
-html += <div class="section-title">Kamar &amp; Kategori Kajian <span class="section-badge">${topFolders.length} Kamar</span></div><div class="rooms-grid"> +
-topFolders.map(folder => <div class="room-card" onclick="openFolder('${folder.fullPath.replace(/'/g, "\\'")}')"><div class="room-icon">📚</div><div><div class="room-name">${folder.name}</div><div class="room-count">${folder.count} catatan kajian →</div></div></div>).join('') + </div>;
-}
-const recentSlice = allFiles.slice(0, visibleRecentCount);
-html += <div class="section-title">Baru Ditambahkan (Most Recent) <span class="section-badge">Menampilkan ${recentSlice.length} dari ${allFiles.length}</span></div><div class="recent-grid">;
-recentSlice.forEach((file, idx) => {
-const thumbId = thumb_${idx};
-const folderLabel = file.folderPath ? file.folderPath.split('/').pop() : 'Umum';
-const fallbackHtml = <div class="thumb-fallback"><div class="thumb-fallback-ornament">۞</div><div class="thumb-fallback-text">${file.title}</div></div>;
-const newTag = idx < 3 ? <span class="thumb-badge-new">BARU</span> : '';
-html += <a href="${file.encodedPath}" class="thumb-card"><div class="thumb-media" id="${thumbId}" data-fallback='${fallbackHtml.replace(/'/g, "&apos;")}'>${fallbackHtml}<span class="thumb-badge-top">📂 ${folderLabel}</span>${newTag}</div><div class="thumb-body"><div class="thumb-title">${file.title} ${file.isPdf ? '<span class="badge-pdf">PDF</span>' : ''}</div><div class="thumb-meta"><span>🗓️ ${formatDate(file.updatedDate)}</span><span style="font-weight:600; color:#5c3a1d;">Baca →</span></div></div></a>;
-});
-html += </div>;
-if (visibleRecentCount < allFiles.length) {
-const sisa = allFiles.length - visibleRecentCount;
-html += <button class="btn-more" onclick="loadMoreRecent()">Muat Lebih Banyak (+${Math.min(STEP_RECENT, sisa)} Kajian) ↓</button>;
-}
-if (rootFiles.length > 0 && topFolders.length > 0) {
-html += <div class="section-title" style="margin-top:40px;">Catatan Lepas (Belum Masuk Kamar) <span class="section-badge">${rootFiles.length} Materi</span></div><div class="doc-list"> +
-rootFiles.sort((a,b) => a.title.localeCompare(b.title)).map(f => renderDocRow(f, false)).join('') + </div>;
-}
-mainEl.innerHTML = html;
-recentSlice.forEach((file, idx) => extractThumbnail(file, thumb_${idx}));
-}
-function renderDocRow(file, showFolder) {
-const folderInfo = (showFolder && file.folderPath) ? 📂 ${file.folderPath} •  : '';
-const pdfBadge = file.isPdf ? <span class="badge-pdf">PDF</span> : '';
-return <a href="${file.encodedPath}" class="doc-row"><div><div class="doc-row-title">${file.title} ${pdfBadge}</div><div class="doc-row-sub">${folderInfo}🗓️ ${formatDate(file.updatedDate)}</div></div><div style="font-weight:700; color:#5c3a1d; font-size:0.9em; white-space:nowrap;">Buka →</div></a>;
-}
-initLibrary();
+            const commitsData = commitsRes.ok ? await commitsRes.json() : new Array();
+
+            const fileDates = {};
+            await Promise.all(commitsData.slice(0, 12).map(async (c) => {
+                try {
+                    const detailRes = await fetch(c.url);
+                    if (detailRes.ok) {
+                        const detail = await detailRes.json();
+                        const cDate = c.commit.author.date;
+                        (detail.files || new Array()).forEach(f => {
+                            if (!fileDates[f.filename] || new Date(cDate) > new Date(fileDates[f.filename])) {
+                                fileDates[f.filename] = cDate;
+                            }
+                        });
+                    }
+                } catch (e) {}
+            }));
+
+            allFiles = treeData.tree
+                .filter(item => item.type === 'blob' && /\.(html|pdf)$/i.test(item.path) && item.path.toLowerCase() !== 'index.html')
+                .map(item => {
+                    const parts = item.path.split('/');
+                    const fileName = parts.pop();
+                    const folderPath = parts.join('/');
+                    const isPdf = /\.pdf$/i.test(fileName);
+                    const encodedPath = item.path.split('/').map(encodeURIComponent).join('/');
+                    const updatedDate = fileDates[item.path] || null;
+                    return {
+                        encodedPath, folderPath,
+                        title: formatTitle(fileName), isPdf, updatedDate,
+                        timestamp: updatedDate ? new Date(updatedDate).getTime() : 0
+                    };
+                });
+
+            allFiles.sort((a, b) => (b.timestamp !== a.timestamp) ? b.timestamp - a.timestamp : a.title.localeCompare(b.title));
+            renderView();
+        } catch (err) {
+            mainEl.innerHTML = `<div class="status-box">Gagal memuat perpustakaan kajian (${err.message}). Silakan muat ulang halaman.</div>`;
+        }
+    }
+
+    async function extractThumbnail(file, imgElementId) {
+        if (file.isPdf) return;
+        if (thumbnailCache[file.encodedPath] !== undefined) {
+            applyThumb(file.encodedPath, imgElementId);
+            return;
+        }
+        try {
+            const res = await fetch(file.encodedPath);
+            if (!res.ok) { thumbnailCache[file.encodedPath] = null; return; }
+            const htmlText = await res.text();
+            const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+            const imgs = Array.from(doc.querySelectorAll('img'));
+            let validSrc = null;
+            for (const img of imgs) {
+                const src = img.getAttribute('src');
+                if (src && !src.startsWith('data:image/gif')) {
+                    validSrc = new URL(src, new URL(file.encodedPath, window.location.href)).href;
+                    break;
+                }
+            }
+            thumbnailCache[file.encodedPath] = validSrc;
+            applyThumb(file.encodedPath, imgElementId);
+        } catch (e) { thumbnailCache[file.encodedPath] = null; }
+    }
+
+    function applyThumb(encodedPath, imgElementId) {
+        const src = thumbnailCache[encodedPath];
+        const container = document.getElementById(imgElementId);
+        if (src && container) {
+            container.innerHTML = `<img src="${src}" alt="Sampul Kajian" loading="lazy" onerror="this.parentElement.innerHTML=this.parentElement.dataset.fallback">`;
+        }
+    }
+
+    function openFolder(folderPath) {
+        currentFolder = folderPath;
+        document.getElementById('searchInput').value = '';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        renderView();
+    }
+
+    function goUp() {
+        if (!currentFolder) return;
+        const parts = currentFolder.split('/');
+        parts.pop();
+        currentFolder = parts.join('/');
+        renderView();
+    }
+
+    function loadMoreRecent() {
+        visibleRecentCount += STEP_RECENT;
+        renderView();
+    }
+
+    function getSubfolders(parentPath) {
+        const map = {};
+        const prefix = parentPath ? parentPath + '/' : '';
+        allFiles.forEach(file => {
+            if (file.folderPath.startsWith(prefix) && file.folderPath !== parentPath) {
+                const nextSegment = file.folderPath.slice(prefix.length).split('/')[0];
+                const fullSubPath = prefix + nextSegment;
+                map[fullSubPath] = (map[fullSubPath] || 0) + 1;
+            }
+        });
+        return Object.keys(map).sort().map(fullPath => ({ name: fullPath.split('/').pop(), fullPath, count: map[fullPath] }));
+    }
+
+    function renderView() {
+        const mainEl = document.getElementById('mainContent');
+        const navBar = document.getElementById('navBar');
+        const breadcrumbEl = document.getElementById('breadcrumb');
+        const query = document.getElementById('searchInput').value.toLowerCase().trim();
+
+        if (query !== '') {
+            navBar.style.display = 'none';
+            const matches = allFiles.filter(f => f.title.toLowerCase().includes(query) || f.folderPath.toLowerCase().includes(query));
+            let html = `<div class="section-title">Hasil Pencarian "${query}" <span class="section-badge">${matches.length} Materi</span></div>`;
+            html += matches.length === 0 ? `<div class="status-box">Tidak ditemukan catatan kajian yang cocok.</div>` : `<div class="doc-list">` + matches.map(f => renderDocRow(f, true)).join('') + `</div>`;
+            mainEl.innerHTML = html;
+            return;
+        }
+
+        if (currentFolder !== '') {
+            navBar.style.display = 'flex';
+            const parts = currentFolder.split('/');
+            let crumbs = `<span class="crumb-link" onclick="openFolder('')">🏠 Beranda</span>`;
+            let acc = '';
+            parts.forEach((p, idx) => {
+                acc = acc ? acc + '/' + p : p;
+                crumbs += (idx === parts.length - 1) ? ` <span>/</span> <span>📂 ${p}</span>` : ` <span>/</span> <span class="crumb-link" onclick="openFolder('${acc.replace(/'/g, "\\'")}')">${p}</span>`;
+            });
+            breadcrumbEl.innerHTML = crumbs;
+
+            const subFolders = getSubfolders(currentFolder);
+            const directFiles = allFiles.filter(f => f.folderPath === currentFolder).sort((a, b) => a.title.localeCompare(b.title));
+
+            let html = '';
+            if (subFolders.length > 0) {
+                html += `<div class="section-title">Sub-Kamar Pembahasan <span class="section-badge">${subFolders.length} Folder</span></div><div class="rooms-grid">` +
+                    subFolders.map(sf => `<div class="room-card" onclick="openFolder('${sf.fullPath.replace(/'/g, "\\'")}')"><div class="room-icon">📂</div><div><div class="room-name">${sf.name}</div><div class="room-count">${sf.count} materi kajian</div></div></div>`).join('') + `</div>`;
+            }
+            html += `<div class="section-title">Daftar Kajian di "${parts[parts.length - 1]}" <span class="section-badge">${directFiles.length} Materi</span></div>`;
+            if (directFiles.length === 0 && subFolders.length === 0) html += `<div class="status-box">Kamar ini masih kosong.</div>`;
+            else if (directFiles.length > 0) html += `<div class="doc-list">` + directFiles.map(f => renderDocRow(f, false)).join('') + `</div>`;
+            mainEl.innerHTML = html;
+            return;
+        }
+
+        navBar.style.display = 'none';
+        const topFolders = getSubfolders('');
+        const rootFiles = allFiles.filter(f => f.folderPath === '');
+        let html = '';
+
+        if (topFolders.length > 0) {
+            html += `<div class="section-title">Kamar &amp; Kategori Kajian <span class="section-badge">${topFolders.length} Kamar</span></div><div class="rooms-grid">` +
+                topFolders.map(folder => `<div class="room-card" onclick="openFolder('${folder.fullPath.replace(/'/g, "\\'")}')"><div class="room-icon">📚</div><div><div class="room-name">${folder.name}</div><div class="room-count">${folder.count} catatan kajian →</div></div></div>`).join('') + `</div>`;
+        }
+
+        const recentSlice = allFiles.slice(0, visibleRecentCount);
+        html += `<div class="section-title">Baru Ditambahkan (Most Recent) <span class="section-badge">Menampilkan ${recentSlice.length} dari ${allFiles.length}</span></div><div class="recent-grid">`;
+        recentSlice.forEach((file, idx) => {
+            const thumbId = `thumb_${idx}`;
+            const folderLabel = file.folderPath ? file.folderPath.split('/').pop() : 'Umum';
+            const fallbackHtml = `<div class="thumb-fallback"><div class="thumb-fallback-ornament">۞</div><div class="thumb-fallback-text">${file.title}</div></div>`;
+            const newTag = idx < 3 ? `<span class="thumb-badge-new">BARU</span>` : '';
+            html += `<a href="${file.encodedPath}" class="thumb-card"><div class="thumb-media" id="${thumbId}" data-fallback='${fallbackHtml.replace(/'/g, "&apos;")}'>${fallbackHtml}<span class="thumb-badge-top">📂 ${folderLabel}</span>${newTag}</div><div class="thumb-body"><div class="thumb-title">${file.title} ${file.isPdf ? '<span class="badge-pdf">PDF</span>' : ''}</div><div class="thumb-meta"><span>🗓️ ${formatDate(file.updatedDate)}</span><span style="font-weight:600; color:#5c3a1d;">Baca →</span></div></div></a>`;
+        });
+        html += `</div>`;
+
+        if (visibleRecentCount < allFiles.length) {
+            const sisa = allFiles.length - visibleRecentCount;
+            html += `<button class="btn-more" onclick="loadMoreRecent()">Muat Lebih Banyak (+${Math.min(STEP_RECENT, sisa)} Kajian) ↓</button>`;
+        }
+
+        if (rootFiles.length > 0 && topFolders.length > 0) {
+            html += `<div class="section-title" style="margin-top:40px;">Catatan Lepas (Belum Masuk Kamar) <span class="section-badge">${rootFiles.length} Materi</span></div><div class="doc-list">` +
+                rootFiles.sort((a,b) => a.title.localeCompare(b.title)).map(f => renderDocRow(f, false)).join('') + `</div>`;
+        }
+
+        mainEl.innerHTML = html;
+        recentSlice.forEach((file, idx) => extractThumbnail(file, `thumb_${idx}`));
+    }
+
+    function renderDocRow(file, showFolder) {
+        const folderInfo = (showFolder && file.folderPath) ? `📂 ${file.folderPath} • ` : '';
+        const pdfBadge = file.isPdf ? `<span class="badge-pdf">PDF</span>` : '';
+        return `<a href="${file.encodedPath}" class="doc-row"><div><div class="doc-row-title">${file.title} ${pdfBadge}</div><div class="doc-row-sub">${folderInfo}🗓️ ${formatDate(file.updatedDate)}</div></div><div style="font-weight:700; color:#5c3a1d; font-size:0.9em; white-space:nowrap;">Buka →</div></a>`;
+    }
+
+    initLibrary();
+</script>
+</body>
+</html>
