@@ -10,22 +10,26 @@
         .bismillah { text-align: center; font-size: 1.8em; color: #4a2e16; margin-bottom: 8px; }
         h1 { text-align: center; color: #5c3a1d; font-size: 1.7em; margin-top: 0; margin-bottom: 5px; }
         .subtitle { text-align: center; color: #7a6855; font-style: italic; margin-bottom: 20px; }
-        .search-box { width: 100%; box-sizing: border-box; padding: 12px 16px; margin-bottom: 15px; border: 1px solid #d4c8b8; border-radius: 6px; font-family: sans-serif; font-size: 0.95em; background-color: #fcfaf7; color: #2c251d; }
+        .search-box { width: 100%; box-sizing: border-box; padding: 12px 16px; margin-bottom: 15px; border: 1px solid #d4c8b8; border-radius: 6px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 0.95em; background-color: #fcfaf7; color: #2c251d; }
         .search-box:focus { outline: none; border-color: #6b4423; background-color: #ffffff; }
-        .folder-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; font-family: sans-serif; }
+        .folder-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         .tab-btn { padding: 6px 14px; border: 1px solid #d4c8b8; background-color: #fcfaf7; color: #5c3a1d; border-radius: 20px; cursor: pointer; font-size: 0.85em; transition: all 0.2s; }
         .tab-btn:hover, .tab-btn.active { background-color: #6b4423; color: #ffffff; border-color: #6b4423; }
+        .section-header { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 0.9em; font-weight: bold; color: #6b4423; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid #e6dfd5; display: flex; justify-content: space-between; align-items: center; }
         .kajian-list { list-style: none; padding: 0; margin: 0; }
         .kajian-item { margin-bottom: 12px; }
         .kajian-link { display: block; padding: 14px 18px; background-color: #fcfaf7; border: 1px solid #e6dfd5; border-left: 4px solid #6b4423; border-radius: 6px; text-decoration: none; color: #2c251d; transition: all 0.2s ease; }
         .kajian-link:hover { background-color: #f3ece1; transform: translateX(4px); }
         .kajian-title { font-weight: bold; font-size: 1.05em; color: #4a2e16; display: block; margin-bottom: 4px; }
-        .kajian-meta { font-family: sans-serif; font-size: 0.82em; color: #7a6855; display: block; }
+        .kajian-meta { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 0.82em; color: #7a6855; display: block; }
         .badge { display: inline-block; font-size: 0.72em; padding: 2px 7px; border-radius: 4px; vertical-align: middle; margin-right: 6px; font-family: sans-serif; font-weight: 600; }
         .badge-folder { background-color: #e8dfd1; color: #4a2e16; }
         .badge-pdf { background-color: #8c2d19; color: #ffffff; }
+        .badge-new { background-color: #2e6f40; color: #ffffff; }
+        .toggle-all-btn { display: block; width: 100%; padding: 12px; margin-top: 18px; background-color: #f3ece1; color: #4a2e16; border: 1px solid #d4c8b8; border-radius: 6px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 0.92em; font-weight: bold; cursor: pointer; text-align: center; transition: background-color 0.2s; }
+        .toggle-all-btn:hover { background-color: #e8dfd1; }
         .status-msg { text-align: center; padding: 25px; color: #7a6855; font-family: sans-serif; font-size: 0.9em; }
-        .footer { text-align: center; margin-top: 30px; padding-top: 15px; border-top: 1px solid #e6dfd5; font-family: sans-serif; font-size: 0.8em; color: #8c7b6b; }
+        .footer { text-align: center; margin-top: 30px; padding-top: 15px; border-top: 1px solid #e6dfd5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 0.8em; color: #8c7b6b; }
     </style>
 </head>
 <body>
@@ -38,9 +42,16 @@
     <input type="search" id="searchInput" class="search-box" autocomplete="off" oninput="renderList()" placeholder="Cari judul kajian, tema, atau nama ustadz...">
     <div class="folder-tabs" id="folderTabs"></div>
 
+    <div class="section-header" id="sectionHeader" style="display:none;">
+        <span id="sectionTitle">Terbaru Ditambahkan (Recently Added)</span>
+        <span id="sectionCount" style="font-weight:normal; font-size:0.9em; color:#7a6855;"></span>
+    </div>
+
     <ul class="kajian-list" id="kajianList">
         <div class="status-msg">Memuat daftar kajian terbaru...</div>
     </ul>
+
+    <button id="toggleAllBtn" class="toggle-all-btn" style="display:none;" onclick="toggleShowAll()"></button>
 
     <div class="footer">Semoga bermanfaat dan menjadi amal jariyah bersama.</div>
 </div>
@@ -49,9 +60,11 @@
     const USERNAME = 'antonafis';
     const REPO = 'Public';
     const BRANCH = 'main';
+    const RECENT_LIMIT = 5; // Jumlah kajian terbaru yang ditampilkan di halaman awal
 
     let allFiles = [];
-    let activeFolder = 'SEMUA';
+    let activeFolder = 'RECENT';
+    let showAllMode = false;
 
     function formatTitle(filename) {
         return filename
@@ -61,37 +74,77 @@
             .trim();
     }
 
+    function formatDate(isoString) {
+        if (!isoString) return '';
+        const date = new Date(isoString);
+        return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
     async function loadRepoFiles() {
         const listEl = document.getElementById('kajianList');
         document.getElementById('searchInput').value = '';
         try {
             const host = 'api.' + 'github.com';
-            const apiUrl = 'https://' + host + '/repos/' + USERNAME + '/' + REPO + '/git/trees/' + BRANCH + '?recursive=1';
-            const response = await fetch(apiUrl);
-            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const treeUrl = 'https://' + host + '/repos/' + USERNAME + '/' + REPO + '/git/trees/' + BRANCH + '?recursive=1';
+            const commitsUrl = 'https://' + host + '/repos/' + USERNAME + '/' + REPO + '/commits?per_page=30';
+
+            const [treeRes, commitsRes] = await Promise.all([
+                fetch(treeUrl),
+                fetch(commitsUrl)
+            ]);
+
+            if (!treeRes.ok) throw new Error('HTTP ' + treeRes.status);
+            const treeData = await treeRes.json();
+            const commitsData = commitsRes.ok ? await commitsRes.json() : [];
+
+            // Ambil detail file dari 10 commit terakhir untuk mengetahui file mana yang baru ditambahkan/diubah
+            const recentFileDates = {};
+            const recentCommits = commitsData.slice(0, 10);
             
-            const data = await response.json();
-            
-            allFiles = data.tree
+            await Promise.all(recentCommits.map(async (c) => {
+                try {
+                    const detailRes = await fetch(c.url);
+                    if (detailRes.ok) {
+                        const detail = await detailRes.json();
+                        const commitDate = c.commit.author.date;
+                        (detail.files || []).forEach(f => {
+                            if (!recentFileDates[f.filename] || new Date(commitDate) > new Date(recentFileDates[f.filename])) {
+                                recentFileDates[f.filename] = commitDate;
+                            }
+                        });
+                    }
+                } catch (e) {}
+            }));
+
+            allFiles = treeData.tree
                 .filter(item => item.type === 'blob')
                 .filter(item => /\.(html|pdf)$/i.test(item.path))
                 .filter(item => item.path.toLowerCase() !== 'index.html')
-                .map(item => {
+                .map((item, idx) => {
                     const parts = item.path.split('/');
                     const fileName = parts.pop();
                     const folderName = parts.length > 0 ? parts.join(' / ') : 'Umum';
                     const isPdf = /\.pdf$/i.test(fileName);
                     const encodedPath = item.path.split('/').map(encodeURIComponent).join('/');
+                    const updatedDate = recentFileDates[item.path] || null;
                     
                     return {
                         path: encodedPath,
                         title: formatTitle(fileName),
                         folder: folderName,
-                        isPdf: isPdf
+                        isPdf: isPdf,
+                        updatedDate: updatedDate,
+                        timestamp: updatedDate ? new Date(updatedDate).getTime() : 0,
+                        originalIndex: idx
                     };
                 });
 
-            allFiles.sort((a, b) => a.title.localeCompare(b.title));
+            // Urutkan: file dengan tanggal commit terbaru di atas, sisanya urut abjad
+            allFiles.sort((a, b) => {
+                if (b.timestamp !== a.timestamp) return b.timestamp - a.timestamp;
+                return a.title.localeCompare(b.title);
+            });
+
             buildFolderTabs();
             renderList();
         } catch (error) {
@@ -101,59 +154,25 @@
 
     function buildFolderTabs() {
         const tabsEl = document.getElementById('folderTabs');
-        const folders = ['SEMUA', ...new Set(allFiles.map(f => f.folder))];
-        
-        if (folders.length <= 2) {
-            tabsEl.style.display = 'none';
-            return;
-        }
+        const uniqueFolders = [...new Set(allFiles.map(f => f.folder))];
+        const tabs = ['RECENT', 'SEMUA', ...uniqueFolders];
 
-        tabsEl.innerHTML = folders.map(folder => {
-            const label = folder === 'SEMUA' ? `Semua (${allFiles.length})` : folder;
-            const activeClass = folder === activeFolder ? 'active' : '';
-            return `<button class="tab-btn ${activeClass}" onclick="selectFolder('${folder.replace(/'/g, "\\'")}')">${label}</button>`;
+        tabsEl.innerHTML = tabs.map(tab => {
+            let label = tab;
+            if (tab === 'RECENT') label = 'Terbaru';
+            else if (tab === 'SEMUA') label = `Semua (${allFiles.length})`;
+            
+            const activeClass = tab === activeFolder ? 'active' : '';
+            return `<button class="tab-btn ${activeClass}" onclick="selectFolder('${tab.replace(/'/g, "\\'")}')">${label}</button>`;
         }).join('');
     }
 
     function selectFolder(folder) {
         activeFolder = folder;
+        showAllMode = false;
         buildFolderTabs();
         renderList();
     }
 
-    function renderList() {
-        const listEl = document.getElementById('kajianList');
-        const query = document.getElementById('searchInput').value.toLowerCase();
-
-        const filtered = allFiles.filter(file => {
-            const matchFolder = activeFolder === 'SEMUA' || file.folder === activeFolder;
-            const matchSearch = file.title.toLowerCase().includes(query) || file.folder.toLowerCase().includes(query);
-            return matchFolder && matchSearch;
-        });
-
-        if (filtered.length === 0) {
-            listEl.innerHTML = `<div class="status-msg">Tidak ada catatan kajian yang cocok dengan pencarian.</div>`;
-            return;
-        }
-
-        listEl.innerHTML = filtered.map(file => {
-            const pdfBadge = file.isPdf ? `<span class="badge badge-pdf">PDF</span>` : '';
-            const folderBadge = file.folder !== 'Umum' ? `<span class="badge badge-folder">${file.folder}</span>` : '';
-            const actionText = file.isPdf ? 'Klik untuk membuka dokumen PDF' : 'Klik untuk membaca ringkasan';
-
-            return `
-                <li class="kajian-item">
-                    <a href="${file.path}" class="kajian-link">
-                        <span class="kajian-title">${file.title} ${pdfBadge}</span>
-                        <span class="kajian-meta">${folderBadge}${actionText}</span>
-                    </a>
-                </li>
-            `;
-        }).join('');
-    }
-
-    loadRepoFiles();
-</script>
-
-</body>
-</html>
+    function toggleShowAll() {
+        showAllMode = !showAllMode;
